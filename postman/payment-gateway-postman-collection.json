@@ -1,0 +1,172 @@
+{
+  "info": {
+    "_postman_id": "7e3f4d2d-0e5a-4a63-9f0c-3b7da0c7c301",
+    "name": "Payment Gateway Challenge",
+    "description": "Simple Postman collection for exercising the payment gateway POST and GET endpoints.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8090"
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "POST /payment",
+      "item": [
+        {
+          "name": "Authorized payment - odd card number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"2222405343248877\",\n  \"expiry_month\": 12,\n  \"expiry_year\": 2030,\n  \"currency\": \"GBP\",\n  \"amount\": 1000,\n  \"cvv\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/payment"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Payment is authorized', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.status).to.eql('Authorized');",
+                  "});",
+                  "",
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.id) {",
+                  "        pm.collectionVariables.set('paymentId', body.id);",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Declined payment - even card number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"2222405343248876\",\n  \"expiry_month\": 12,\n  \"expiry_year\": 2030,\n  \"currency\": \"USD\",\n  \"amount\": 1000,\n  \"cvv\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/payment"
+          }
+        },
+        {
+          "name": "Rejected payment - invalid card number",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"123\",\n  \"expiry_month\": 12,\n  \"expiry_year\": 2030,\n  \"currency\": \"GBP\",\n  \"amount\": 1000,\n  \"cvv\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/payment"
+          }
+        },
+        {
+          "name": "Rejected payment - unsupported currency",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"2222405343248877\",\n  \"expiry_month\": 12,\n  \"expiry_year\": 2030,\n  \"currency\": \"JPY\",\n  \"amount\": 1000,\n  \"cvv\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/payment"
+          }
+        },
+        {
+          "name": "Rejected payment - expired card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"2222405343248877\",\n  \"expiry_month\": 1,\n  \"expiry_year\": 2025,\n  \"currency\": \"GBP\",\n  \"amount\": 1000,\n  \"cvv\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/payment"
+          }
+        },
+        {
+          "name": "Bank unavailable - card ends in 0",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"card_number\": \"2222405343248870\",\n  \"expiry_month\": 12,\n  \"expiry_year\": 2030,\n  \"currency\": \"GBP\",\n  \"amount\": 1000,\n  \"cvv\": \"123\"\n}"
+            },
+            "url": "{{baseUrl}}/payment"
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET /payment/{id}",
+      "item": [
+        {
+          "name": "Retrieve last created payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/payment/{{paymentId}}"
+          }
+        },
+        {
+          "name": "Payment not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/payment/11111111-1111-1111-1111-111111111111"
+          }
+        }
+      ]
+    }
+  ]
+}
